@@ -239,7 +239,8 @@
           </dl>
         </div>
         <div class="take__side">
-          <a class="btn btn--primary btn--block" id="takeDownload" href="#" download>Download take</a>
+          <a class="btn btn--block" id="takeDownload" href="#" download>Download take</a>
+          <button type="button" class="btn btn--primary btn--block" id="takeSend" disabled>Send it back to the listener</button>
           <button type="button" class="btn btn--block" id="takeAgain">Record another take</button>
           <button type="button" class="btn btn--block" id="takeQueueBtn">Back to queue</button>
           <p class="note note--tight">
@@ -277,6 +278,7 @@
               <th scope="col">Length</th>
               <th scope="col">Format</th>
               <th scope="col">Size</th>
+              <th scope="col">Sent</th>
             </tr>
           </thead>
           <tbody id="logBody"></tbody>
@@ -305,7 +307,7 @@
       </div>
       <div>
         <h3>Returning a take</h3>
-        <p>Download the take and send it through the channel your listener already uses. Automatic delivery needs a listener account or an endpoint — the static page does not add one.</p>
+        <p>Record it, listen to it, then press <strong>Send it back to the listener</strong>. It is written into their guest account, and only then does their page show it as finished and offer the download. Until you send it, the take stays in this room and they keep seeing <em>waiting</em>.</p>
       </div>
     </div>
   </section>

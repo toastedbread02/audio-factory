@@ -76,6 +76,7 @@
     takeFormat: $('takeFormat'),
     takeSize: $('takeSize'),
     takeDownload: $('takeDownload'),
+    takeSend: $('takeSend'),
     takeAgain: $('takeAgain'),
     takeQueueBtn: $('takeQueueBtn'),
     // log
@@ -94,6 +95,8 @@
   var queueItems = [];
 
   var current = null;        // { name, buffer, requestId }
+  var lastTake = null;       // the take waiting to be sent back to the listener
+  var lastRead = [];         // the takes as they were last read from the lab
   var audioCtx = null;
   var micStream = null;
   var micNodes = [];
@@ -279,7 +282,7 @@
 
   function readTakes() {
     return ensureAccess().then(function (token) {
-      return restRequest('/takes?select=id,created_at,source_name,duration,format,bytes,storage_path&order=created_at.desc&limit=80', { token: token });
+      return restRequest('/takes?select=id,created_at,source_id,source_name,duration,format,bytes,storage_path,published&order=created_at.desc&limit=80', { token: token });
     }).then(function (result) {
       return result.ok && Array.isArray(result.data) ? result.data : [];
     }).catch(function () { return []; });
@@ -322,10 +325,29 @@
         });
       }).then(function (result) {
         if (!result.ok) throw new Error('take row ' + result.status);
-        if (!meta.sourceId) return null;
-        // Status is a convenience for the listener; the take row is what they
-        // actually read, so a failed status update must not fail the take.
-        return restRequest('/submissions?id=eq.' + encodeURIComponent(meta.sourceId), {
+      });
+    });
+  }
+
+  // The take is only a draft in this room until the moderator sends it back.
+  // The listener's half of supabase/schema.sql filters on `published`, so a
+  // take that did not turn out well never leaves the lab.
+  function publishTake(take) {
+    return ensureAccess().then(function (token) {
+      return restRequest('/takes?id=eq.' + encodeURIComponent(take.id) + '&select=id,published', {
+        method: 'PATCH',
+        token: token,
+        prefer: 'return=representation',
+        body: { published: true }
+      }).then(function (result) {
+        // A row-level-security refusal comes back as no row, not as an error:
+        // never tell the listener it was sent when nothing was published.
+        if (!result.ok || !Array.isArray(result.data) || result.data.length !== 1) {
+          throw new Error('send back ' + (result.status || 'no row'));
+        }
+        if (!take.sourceId) return null;
+        // The request leaves the queue only once its take is sent back.
+        return restRequest('/submissions?id=eq.' + encodeURIComponent(take.sourceId), {
           method: 'PATCH',
           token: token,
           prefer: 'return=minimal',
@@ -829,6 +851,9 @@
     els.takePanel.hidden = true;
     els.takeDownload.removeAttribute('href');
     els.takeDownload.removeAttribute('download');
+    lastTake = null;
+    els.takeSend.disabled = true;
+    els.takeSend.textContent = 'Send it back to the listener';
   }
 
   function attachMeter(ctx, stream) {
@@ -1000,6 +1025,9 @@
     els.takeHeadline.textContent = 'ROOM TAKE — ' + (current ? current.name : 'sound');
     els.takeDownload.href = resultUrl;
     els.takeDownload.setAttribute('download', name);
+    lastTake = null;
+    els.takeSend.disabled = true;
+    els.takeSend.textContent = 'Send it back to the listener';
     els.takePanel.hidden = false;
     els.takePanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 
@@ -1018,9 +1046,13 @@
     };
 
     saveTake(blob, meta).then(function () {
+      lastTake = meta;
+      els.takeSend.disabled = false;
       renderLog();
     }).catch(function () {
-      toast('The take is ready to download, but it could not be added to the lab log. Check the connection, or record it again if you need it logged.');
+      lastTake = null;
+      els.takeSend.disabled = true;
+      toast('The take stayed on this device: it did not reach the lab, so it is not in the log and cannot be sent back yet. Check the connection, then record it again.');
       renderLog();
     });
   }
@@ -1187,6 +1219,7 @@
 
   function renderLog() {
     readTakes().then(function (list) {
+      lastRead = list;
       els.logBody.textContent = '';
       els.logEmpty.hidden = list.length > 0;
 
@@ -1220,6 +1253,19 @@
           if (cellIndex === 0) td.style.color = '#f3efe6';
           tr.appendChild(td);
         });
+
+        var sent = document.createElement('td');
+        if (entry.published) {
+          sent.textContent = 'SENT';
+        } else {
+          var send = document.createElement('button');
+          send.type = 'button';
+          send.className = 'btn btn--tiny';
+          send.textContent = 'Send back';
+          send.setAttribute('data-send', entry.id || '');
+          sent.appendChild(send);
+        }
+        tr.appendChild(sent);
         els.logBody.appendChild(tr);
       });
 
@@ -1352,6 +1398,39 @@
   els.takeQueueBtn.addEventListener('click', function () {
     var queuePanel = document.querySelector('[aria-labelledby="queueTitle"]');
     if (queuePanel) queuePanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+
+  els.takeSend.addEventListener('click', function () {
+    if (!lastTake || busy) return;
+    els.takeSend.disabled = true;
+    els.takeSend.textContent = 'Sending…';
+    publishTake(lastTake).then(function () {
+      els.takeSend.textContent = 'Sent to the listener';
+      toast('Sent back. The listener can now play and download this take as their finished sound.');
+      renderLog();
+    }).catch(function () {
+      els.takeSend.disabled = false;
+      els.takeSend.textContent = 'Send it back to the listener';
+      toast('The take stayed in the lab: it was not sent back. Check the connection and press send again.');
+    });
+  });
+
+  els.logBody.addEventListener('click', function (event) {
+    var button = event.target.closest ? event.target.closest('button[data-send]') : null;
+    if (!button) return;
+    var take = lastRead.filter(function (entry) { return entry.id === button.getAttribute('data-send'); })[0];
+    if (!take) {
+      toast('That take is no longer in the log. Refresh the log and try again.');
+      return;
+    }
+    button.disabled = true;
+    publishTake(take).then(function () {
+      toast('Sent back. The listener gets this take as their finished sound.');
+      renderLog();
+    }).catch(function () {
+      button.disabled = false;
+      toast('That take stayed in the lab: it was not sent back. Check the connection and try again.');
+    });
   });
 
   els.exportBtn.addEventListener('click', function () {

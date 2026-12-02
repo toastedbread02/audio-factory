@@ -123,6 +123,12 @@ The listener's sound goes into your Supabase project, not into this repository:
 - A listener can read only its own submission rows and the **published take**
   made from them, including that take's audio
   (`public.listener_may_read_take`). Another guest gets nothing.
+- A recorded take is a **draft in the room**: it is written unpublished, so the
+  listener still sees `WAITING`. The moderator listens to it and presses **Send
+  it back to the listener** (or **Send back** in the take log); that one
+  `update` publishes the row, the request leaves the queue, and only then can
+  the guest play and download it. Record another take instead and nothing is
+  sent.
 - Every rule lives in `supabase/schema.sql`: a guest may insert a queued row and
   upload only into its own inbox folder; a signed-in non-moderator is not a
   moderator and gets an empty queue; a moderator gets the queue, and only the
@@ -166,7 +172,9 @@ no backend of your own, and no password or secret in the site.
    buckets, all with row-level security — and it grants the API's
    `authenticated` role the table privileges those policies are checked against,
    which a new project does not always add on its own. **If sending answers
-   `permission denied for table submissions`, run the same file again.**
+   `permission denied for table submissions`, run the same file again.** Run it
+   again for this build too: a take now starts unpublished, and the moderator's
+   **Send it back** needs the `update` policy the same file adds.
 3. **Authentication → Users → Add user**: that same email, with the password you
    want to log in with, and the email confirmed (there is no mail flow here).
 4. **Authentication → Providers → Email**: switch **off** “Allow new users to
@@ -199,8 +207,8 @@ a login form — it never pretends to be configured.
   (`audiofactory.guest.v1`). Closing the tab, closing the browser and coming
   back exchanges it for a fresh access token; the access token stays in memory.
 - `submissions.listener` records the guest, so **Your sounds** on the send page
-  lists that guest's requests: `WAITING` until a take exists, then `FINISHED`
-  with playback and a download of the take.
+  lists that guest's requests: `WAITING` until the lab sends a take back, then
+  `FINISHED` with playback and a download of the take.
 - RLS means the guest sees only its own rows and its own take file. A second
   guest gets an empty list and a 403 on the object, even with the storage path.
 - Limits, by design: clearing site data, a different browser, a private window or
@@ -323,7 +331,7 @@ If no MediaRecorder container is supported the lab says so and records nothing.
 
 ## What was verified
 
-**Security and listener suite — 26/26** (headless Chrome against a local mock
+**Security and listener suite — 28/28** (headless Chrome against a local mock
 that implements the same GoTrue, PostgREST and Storage endpoints, including the
 row-level rules from `supabase/schema.sql`):
 
@@ -344,8 +352,10 @@ row-level rules from `supabase/schema.sql`):
   bucket;
 - the physical take still works behind the gate: about 258 KB, 16.4 s, and it is
   written to `takes/<uid>/` plus one `takes` row owned by the account;
-- the guest who sent that sound sees `FINISHED` with a playable 258 KB take and a
-  working download (`audiofactory-AF-….webm`);
+- an unsent take stays hidden from the listener: `WAITING`, zero download links;
+- pressing **Send back** in the take log publishes the row on the server, and
+  only then does the guest who sent that sound see `FINISHED` with a playable
+  258 KB take and a working download (`audiofactory-AF-….webm`);
 - logout clears the refresh token; a reload stays locked;
 - a valid account outside the server allowlist is refused;
 - a forged or revoked refresh token is rejected, cleared and the page locks;

@@ -123,10 +123,11 @@ create table if not exists public.takes (
   format text,
   bytes bigint,
   storage_path text not null,
-  published boolean not null default true
+  published boolean not null default false
 );
 
-alter table public.takes add column if not exists published boolean not null default true;
+alter table public.takes add column if not exists published boolean not null default false;
+alter table public.takes alter column published set default false;
 
 create index if not exists takes_created_at_idx
   on public.takes (created_at desc);
@@ -146,6 +147,16 @@ using (public.is_moderator() and moderator = auth.uid());
 
 create policy "moderators create their own takes"
 on public.takes for insert to authenticated
+with check (public.is_moderator() and moderator = auth.uid());
+
+drop policy if exists "moderators send their own take back" on public.takes;
+
+-- Sending it back is one UPDATE: only the moderator who made the take can
+-- publish it, and a take starts unpublished. Until this runs, the listener's
+-- half of this file returns nothing for that take.
+create policy "moderators send their own take back"
+on public.takes for update to authenticated
+using (public.is_moderator() and moderator = auth.uid())
 with check (public.is_moderator() and moderator = auth.uid());
 
 create policy "moderators delete their own takes"
