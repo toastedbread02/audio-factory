@@ -372,8 +372,13 @@ files keep the strict policy, which is why the first check inspects them directl
   queue. The live project was probed directly since: anonymous guest creation
   worked and both buckets existed, and the one refusal was the missing table
   `GRANT` that the file now adds.
-- A live Supabase project (the real provider was not exercised), including the
-  dashboard toggle for anonymous sign-ins.
+- The moderator half of a live Supabase project (server-verified email +
+  password, a real take upload). The listener half was exercised against the live
+  project: a fresh guest sent a file, the row landed, and a reload listed it
+  again. That run also caught a real bug — a current project's refresh token is
+  a dozen characters, not a JWT, and an old length check discarded it on every
+  return visit, so a listener's sound disappeared. It is fixed, and the local
+  run against the real provider now restores the request after a reload.
 - A true browser restart: the harness navigated away and back in the same profile,
   which exercises the `localStorage` restore path but not a full process restart.
 - Real acoustics on a physical phone or tablet; Safari/MP4 and Firefox/Ogg

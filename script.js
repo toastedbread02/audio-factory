@@ -205,7 +205,10 @@
       var raw = localStorage.getItem(GUEST_KEY);
       if (!raw) return null;
       var data = JSON.parse(raw);
-      if (!data || typeof data.refresh !== 'string' || data.refresh.length < 20) return null;
+      // A current project's refresh token is a short opaque string (about a
+      // dozen characters), not a JWT — never judge it by its length. The
+      // provider is the authority on whether it is still valid.
+      if (!data || typeof data.refresh !== 'string' || !data.refresh) return null;
       return { refresh: data.refresh };
     } catch (e) {
       return null;
