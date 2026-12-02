@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; media-src 'self' blob:; connect-src 'self' blob: https://*.supabase.co; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0b0b0a">
+<title>AUDIO FACTORY — that makes your sounds feel high</title>
+<meta name="description" content="Send a sound. AUDIO FACTORY plays it out loud through a speaker and re-records it with a microphone in the room. A real acoustic take, not a filter.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230b0b0a'/%3E%3Crect x='6' y='14' width='4' height='4' fill='%23ff5b18'/%3E%3Crect x='14' y='8' width='4' height='16' fill='%23f3efe6'/%3E%3Crect x='22' y='12' width='4' height='8' fill='%23f3efe6'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<a class="skip" href="#send">Skip to the upload</a>
+
+<header class="masthead">
+  <div class="strip">
+    <span>LAB 01 — SPEAKER × MIC</span>
+    <span class="strip__right">ACCEPTING SOUNDS</span>
+  </div>
+
+  <h1 class="wordmark">AUDIO<span>FACTORY<i aria-hidden="true">.</i></span></h1>
+  <p class="tagline">that makes your sounds feel high</p>
+
+  <div class="hero">
+    <p class="hero__lede">
+      Send a sound. It comes back as a real recording: played out loud through
+      a speaker, captured by a microphone in the room. The device, the furniture
+      and the air do the work — no EQ, no boost, no simulation.
+    </p>
+    <nav class="hero__nav" aria-label="Sections">
+      <a href="#send">01 / Send</a>
+      <a href="#example">02 / Example</a>
+      <a href="#method">03 / Method</a>
+      <a href="mod.html">04 / Mod</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="lab-grid">
+
+    <!-- 01 SEND -->
+    <section class="panel" id="send" aria-labelledby="h-send">
+      <div class="panel__head">
+        <span class="num" aria-hidden="true">01</span>
+        <h2 id="h-send">Send a sound</h2>
+        <span class="panel__state" id="sendState" aria-live="polite">EMPTY</span>
+      </div>
+
+      <div class="drop" id="drop" data-state="empty">
+        <input type="file" id="fileInput" class="visually-hidden"
+               accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.oga,.flac,.opus,.weba">
+        <p class="drop__label">Input</p>
+        <button type="button" class="btn btn--ghost" id="pickBtn">Choose an audio file</button>
+        <p class="drop__formats">MP3 · WAV · M4A · AAC · OGG · FLAC · OPUS</p>
+        <p class="drop__hint">Any format your browser can decode. Drag a file here if you like.</p>
+      </div>
+
+      <div class="file-card" id="fileCard" hidden>
+        <p class="filename" id="fileName">—</p>
+        <dl class="meta">
+          <dt>Length</dt><dd id="fileLength">—</dd>
+          <dt>Format</dt><dd id="fileFormat">—</dd>
+          <dt>Size</dt><dd id="fileSize">—</dd>
+        </dl>
+        <audio id="filePreview" controls preload="metadata"></audio>
+        <div class="file-card__actions">
+          <button type="button" class="btn btn--primary" id="submitBtn">Send to the lab</button>
+          <button type="button" class="btn btn--tiny" id="replaceBtn">Replace file</button>
+        </div>
+      </div>
+
+      <div class="ticket" id="ticket" hidden>
+        <p class="ticket__status">Saved to your guest account</p>
+        <p class="ticket__id" id="ticketId">—</p>
+        <dl class="meta">
+          <dt>Sound</dt><dd id="ticketName">—</dd>
+          <dt>Queued</dt><dd id="ticketTime">—</dd>
+          <dt>Length</dt><dd id="ticketLength">—</dd>
+        </dl>
+        <button type="button" class="btn btn--tiny" id="anotherBtn">Send another sound</button>
+      </div>
+
+      <div class="mine" id="mine" hidden>
+        <div class="mine__head">
+          <h3>Your sounds</h3>
+          <span class="mine__count" id="mineState">—</span>
+          <button type="button" class="btn btn--tiny" id="mineRefresh">Refresh</button>
+        </div>
+        <ul class="mine__list" id="mineList"></ul>
+        <p class="mine__empty" id="mineEmpty" hidden></p>
+        <p class="note note--tight">
+          This device is signed in silently as a guest — no email, no password,
+          no sign-up form. Close the page and come back: this list is still here,
+          and the finished take appears in it once the lab has recorded your
+          sound. Clearing this browser's site data ends the guest session.
+        </p>
+      </div>
+
+      <p class="note">
+        Your sound goes into the lab's <strong>private</strong> storage bucket
+        under your guest account. Only a moderator can read it back, and only
+        this browser can ask for this guest's sounds — another visitor cannot,
+        and neither can you open anyone else's. No email is needed to send one.
+      </p>
+    </section>
+
+    <!-- 02 EXAMPLE -->
+    <section class="panel" id="example" aria-labelledby="h-example">
+      <div class="panel__head">
+        <span class="num" aria-hidden="true">02</span>
+        <h2 id="h-example">Finished sound</h2>
+        <span class="panel__state panel__state--hot">EXAMPLE</span>
+      </div>
+
+      <p class="example__label">What you get back</p>
+      <audio id="exampleAudio" controls preload="metadata" src="example.mp3"></audio>
+      <p class="example__caption">
+        <strong>example.mp3</strong> is a finished sound from this lab: a track
+        played through a speaker and recorded by a microphone in the room.
+      </p>
+
+      <dl class="meta">
+        <dt>Source</dt><dd>example.mp3</dd>
+        <dt>Method</dt><dd>Speaker → air → mic</dd>
+        <dt>Processing</dt><dd>None</dd>
+      </dl>
+
+      <p class="note">
+        This is the shape of the output, not a preset. Every take sounds
+        different because every room, speaker and phone is different. Nothing is
+        enhanced afterwards, so expect the room — that is the product.
+      </p>
+    </section>
+  </div>
+
+  <!-- 03 METHOD -->
+  <section class="panel" id="method" aria-labelledby="h-method">
+    <div class="panel__head">
+      <span class="num" aria-hidden="true">03</span>
+      <h2 id="h-method">Method</h2>
+      <span class="panel__state">PHYSICAL PATH</span>
+    </div>
+
+    <div class="method-grid">
+      <ol class="steps">
+        <li><span>You send</span> one audio file, in any format your browser can decode.</li>
+        <li><span>The lab plays</span> it out loud through a real speaker, at volume.</li>
+        <li><span>A microphone</span> in the same room records what actually comes out.</li>
+        <li><span>The take</span> is returned as recorded — no EQ, no boost, no repair.</li>
+      </ol>
+
+      <div class="dialogue">
+        <p class="dialogue__quote">
+          Your speaker and microphone are doing the work. Experiment with
+          positioning your device to discover different sounds.
+        </p>
+        <p class="note note--tight">
+          On the lab side that means cupping the phone, aiming the speaker at a
+          wall, or holding the microphone an inch from the grille. Each position
+          returns a different take because it is a different physical recording.
+        </p>
+      </div>
+    </div>
+
+    <div class="privacy-grid">
+      <div>
+        <h3>Not an effect</h3>
+        <p>No bass boost, no EQ, no saturation, no reverb, no AI cleanup. The only processing is the browser's audio container encoding.</p>
+      </div>
+      <div>
+        <h3>Your file</h3>
+        <p>Your upload is readable only by the lab's moderator account. The bucket is private and every read is checked by Postgres, so no other visitor can open it — not even with the file's name.</p>
+      </div>
+      <div>
+        <h3>Your result</h3>
+        <p>The finished take is a microphone recording. It is quieter, narrower and more room-shaped than your original — that is the point.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="foot__brand">
+    <p class="foot__name">AUDIO FACTORY</p>
+    <p class="foot__tag">that makes your sounds feel high</p>
+  </div>
+  <div class="foot__meta">
+    <p>Static build · GitHub Pages ready</p>
+    <p><a href="mod.html">Lab / moderator</a> · <a href="README.md">Readme</a></p>
+  </div>
+</footer>
+
+<div class="toast" id="toast" role="alert" hidden>
+  <p class="toast__body" id="toastBody"></p>
+  <button type="button" class="toast__close" id="toastClose" aria-label="Dismiss message">&times;</button>
+</div>
+
+<script src="auth-config.js"></script>
+<script src="script.js"></script>
+</body>
+</html>
